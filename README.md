@@ -1,47 +1,55 @@
-# UART with AXI4-Lite Interface
+# UART with AXI4-Lite interface
 
-A UART (Universal Asynchronous Receiver/Transmitter) peripheral with an AXI4-Lite slave interface, implemented in VHDL for FPGA/ASIC integration. This project provides a synthesizable UART core wrapped with a memory-mapped AXI4-Lite register interface, allowing a processor (or any AXI4-Lite master) to configure and communicate over a serial link.
+UART written in VHDL with an AXI4-Lite slave interface. A processor or any
+AXI4-Lite master can set the baud rate, send bytes and read received bytes
+through memory-mapped registers.
 
----
+## Files
 
-## 📋 Table of Contents
+- `uart_core.vhd`: baud rate generator, transmitter, receiver, start/stop bit
+  handling and parity.
+- `uart_axi4lite.vhd`: AXI4-Lite slave wrapper around the core. It maps the
+  control, status and data signals to registers.
+- `uart_axi4lite_tb.vhd`: testbench.
 
-- [Overview](#overview)
-- [Features](#features)
-- [Project Structure](#project-structure)
-- [Architecture](#architecture)
-- [Register Map](#register-map)
-- [Getting Started](#getting-started)
-- [Simulation](#simulation)
-- [Synthesis](#synthesis)
-- [Waveforms & RTL Capture](#waveforms--rtl-capture)
-- [Tools & Requirements](#tools--requirements)
-- [Author](#author)
+## UART format
 
----
+- 1 start bit, 8 data bits, 1 stop bit
+- Optional parity: [none / even / odd]
+- Baud rate = [f_clk / divisor], set through the baud divisor register
+- Status flags: TX ready, RX valid, overrun error, framing error
 
-## Overview
+## Registers
 
-This project implements a UART communication interface accessible through an **AXI4-Lite** bus. It is designed to be instantiated in a system-on-chip (SoC) where a CPU or DMA controller needs to send and receive serial data using memory-mapped I/O.
+| Offset | Name    | Access | Description                                |
+|--------|---------|--------|--------------------------------------------|
+| 0x00   | DATA    | R/W    | Write: byte to send. Read: received byte.  |
+| 0x04   | STATUS  | R      | TX ready, RX valid, overrun, framing error |
+| 0x08   | CONTROL | R/W    | [parity enable, parity type]               |
+| 0x0C   | BAUD    | R/W    | Baud rate divisor                          |
 
-The design is split into two main parts:
+(Check the offsets and bit positions against the VHDL code.)
 
-1. **`uart_core.vhd`** — The UART engine: baud rate generation, serialization/deserialization, start/stop bit handling, and parity.
-2. **`uart_axi4lite.vhd`** — The AXI4-Lite slave wrapper that exposes the UART's control and data registers to the bus.
+## Simulation
 
----
+Tool: Questa .
 
-## Features
+    vlib work
+    vcom uart_core.vhd uart_axi4lite.vhd uart_axi4lite_tb.vhd
+    vsim -c work.uart_axi4lite_tb -do "run -all; quit"
 
-- ✅ AXI4-Lite slave interface (compliant with the AXI4-Lite protocol)
-- ✅ Configurable baud rate (via baud divisor register)
-- ✅ 8-bit data width, 1 start bit, 1 stop bit
-- ✅ Optional parity support
-- ✅ Transmit and receive buffers
-- ✅ Status flags for TX ready, RX valid, overrun, and framing errors
-- ✅ Fully synthesizable VHDL (RTL)
-- ✅ Self-checking testbench (`uart_axi4lite_tb.vhd`)
+The testbench [describe what it does, e.g. writes a byte through AXI, loops
+TX back to RX, checks that the same byte is read back].
 
----
+## Synthesis
 
-## Project Structure
+Tool: Quartus , target: [FPGA device].
+
+Resource usage: [logic elements / ALMs, registers].
+
+## Known limits
+
+- [e.g. no FIFO, single byte buffer]
+- [e.g. WSTRB ignored, always responds OKAY]
+
+
